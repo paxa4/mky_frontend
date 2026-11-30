@@ -176,6 +176,7 @@ export async function apiLogin(email, password) {
   if (!res.ok) {
     const error = new Error(getErrorMessage(data, "Неверный email или пароль"));
     error.status = res.status; // 403 = почта не подтверждена
+    error.detail = data?.detail; // при 403 там retry_after_seconds — через сколько можно запросить письмо
     throw error;
   }
   if (!data?.access_token) throw new Error("Сервер не вернул токен авторизации");
@@ -220,6 +221,34 @@ export async function apiResendVerification(email) {
   });
   const data = await readJson(res);
   if (!res.ok) throw new Error(getErrorMessage(data, "Не удалось отправить письмо"));
+  return data;
+}
+
+// Восстановление пароля: шаг 1 — письмо со ссылкой (ответ одинаковый для любых адресов)
+export async function apiForgotPassword(email) {
+  const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: String(email || "").trim() }),
+  });
+  const data = await readJson(res);
+  if (!res.ok) throw new Error(getErrorMessage(data, "Не удалось отправить письмо"));
+  return data;
+}
+
+// Восстановление пароля: шаг 2 — новый пароль по токену из ссылки
+export async function apiResetPassword(token, newPassword) {
+  const res = await fetch(`${API_BASE}/auth/reset-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, new_password: newPassword }),
+  });
+  const data = await readJson(res);
+  if (!res.ok) {
+    const error = new Error(getErrorMessage(data, "Не удалось сменить пароль"));
+    error.status = res.status; // 400 — ссылка устарела или уже использована
+    throw error;
+  }
   return data;
 }
 
@@ -272,6 +301,25 @@ export async function apiUpdateProfile(profile) {
   if (!res.ok) {
     throw new Error(getErrorMessage(data, "Не удалось сохранить данные профиля"));
   }
+  return data;
+}
+
+// Смена пароля вошедшим пользователем. Сервер возвращает новую пару токенов:
+// старые (в том числе на других устройствах) после смены пароля больше не действуют.
+export async function apiChangePassword(currentPassword, newPassword) {
+  const res = await authFetch(`${API_BASE}/auth/change-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    expireSessionOnUnauthorized: true,
+  });
+  const data = await readJson(res);
+  if (!res.ok) {
+    const error = new Error(getErrorMessage(data, "Не удалось сменить пароль"));
+    error.status = res.status; // 400 — неверный текущий пароль, 422 — новый пароль не подходит
+    throw error;
+  }
+  saveToken(data);
   return data;
 }
 

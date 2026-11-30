@@ -322,7 +322,7 @@ export default function HomePage({
   return (
     <ImcroPage className="home-page home-page--imcro">
       <Header
-        onGoAuth={onGoAuth || ((tab) => navigate(`/auth?tab=${tab || "login"}`))}
+        onGoAuth={onGoAuth || ((tab) => navigate(`/login?tab=${tab || "login"}`))}
         onGoAdmin={onGoAdmin || (() => navigate("/admin"))}
         onGoProfile={onGoProfile}
         currentUser={currentUser}
