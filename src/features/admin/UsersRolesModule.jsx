@@ -147,6 +147,9 @@ function formatAuditDetails(item) {
     const targetDetails = roleWasChanged
       ? `Пользователь: ${targetIdentity || `ID ${item.entity_id}`}; `
       : "";
+    const roleDetails = item?.entity_type === "role" && details.role
+      ? `Роль: ${getRoleLabel(details.role)}; `
+      : "";
     const changes = details.changes.map((change) => {
       if (change.module) {
         const module = MODULE_DEFINITIONS.find((definition) => definition.key === change.module);
@@ -155,7 +158,7 @@ function formatAuditDetails(item) {
       const label = AUDIT_FIELD_LABELS[change.field] || change.field;
       return `${label}: ${auditValue(change.from, change.field)} → ${auditValue(change.to, change.field)}`;
     }).join("; ");
-    return `${targetDetails}${changes}`;
+    return `${targetDetails}${roleDetails}${changes}`;
   }
   if (details.role) return `Роль: ${getRoleLabel(details.role)}`;
   if (details.email) return `Email: ${details.email}`;
@@ -278,6 +281,13 @@ export default function UsersRolesModule({ currentUser }) {
     [roles],
   );
 
+  const loadActivityLog = useCallback(async () => {
+    const response = await fetch(`${API_BASE}/audit-log/?limit=100&entity_type=user&entity_type=role`, { headers: authHeaders() });
+    if (!response.ok) return false;
+    setActivityLog(formatActivityRows(await response.json()));
+    return true;
+  }, []);
+
   const loadData = useCallback(async () => {
     if (!isAdmin) return;
     setLoading(true);
@@ -299,12 +309,7 @@ export default function UsersRolesModule({ currentUser }) {
       const normalizedRoles = Array.isArray(loadedRoles) ? loadedRoles : [];
       setUsers(Array.isArray(loadedUsers) ? loadedUsers : []);
       setRoles(normalizedRoles);
-      const activityResponse = await fetch(`${API_BASE}/audit-log/?limit=100&entity_type=user&entity_type=role`, { headers: authHeaders() });
-      if (activityResponse.ok) {
-        setActivityLog(formatActivityRows(await activityResponse.json()));
-      } else {
-        setActivityLog([]);
-      }
+      if (!(await loadActivityLog())) setActivityLog([]);
       setSelectedRole((prev) => {
         if (normalizedRoles.some((role) => role.role_name === prev)) return prev;
         return sortRoles(normalizedRoles)[0]?.role_name || "user";
@@ -314,7 +319,7 @@ export default function UsersRolesModule({ currentUser }) {
     } finally {
       setLoading(false);
     }
-  }, [isAdmin]);
+  }, [isAdmin, loadActivityLog]);
 
   useEffect(() => {
     loadData();
@@ -455,8 +460,15 @@ export default function UsersRolesModule({ currentUser }) {
       }
       const updatedRole = await response.json();
       setRoles((prev) => prev.map((role) => (role.id === updatedRole.id ? updatedRole : role)));
-      setSuccess("Права роли сохранены");
-      pushActivity("Изменение прав роли", { id: updatedRole.id, displayName: getRoleLabel(updatedRole.role_name) }, "Роли");
+      let activityLoaded = false;
+      try {
+        activityLoaded = await loadActivityLog();
+      } catch {
+        activityLoaded = false;
+      }
+      setSuccess(activityLoaded
+        ? "Права роли сохранены"
+        : "Права роли сохранены, но список последних действий не обновился");
     } catch (err) {
       setError(err.message || "Не удалось сохранить права роли");
     } finally {
