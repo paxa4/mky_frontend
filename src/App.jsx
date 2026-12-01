@@ -26,6 +26,7 @@ function lazyNamed(loader, exportName) {
 const HomePage = lazy(() => import("./pages/HomePage.jsx"));
 const AuthPage = lazy(() => import("./pages/AuthPage.jsx"));
 const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage.jsx"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage.jsx"));
 const AdminPage = lazy(() => import("./pages/AdminPage.jsx"));
 const ArticlePage = lazy(() => import("./pages/ArticlePage.jsx"));
 const SearchPage = lazy(() => import("./pages/SearchPage.jsx"));
@@ -378,6 +379,44 @@ function apiArticleToNewsItem(article) {
   });
 }
 
+// Охранники маршрутов объявлены вне AppRoutes: если объявить их внутри, при каждой
+// перерисовке AppRoutes получается «новый» компонент, и React пересоздаёт страницу
+// целиком — теряется её состояние (открытая вкладка профиля, сообщения об успехе).
+// Страница входа раньше была на /auth, но такие пути nginx отдаёт бэкенду
+// (при F5 вместо страницы был JSON 404). Старые ссылки ведём на /login с теми же параметрами.
+function LegacyAuthRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/login${search}`} replace />;
+}
+
+function RedirectToLogin() {
+  const location = useLocation();
+  return <Navigate to="/login?tab=login" replace state={{ from: location.pathname }} />;
+}
+
+function RequireAuth({ user, children }) {
+  if (!user) return <RedirectToLogin />;
+  return children;
+}
+
+function RequireAdmin({ user, children }) {
+  if (!user) return <RedirectToLogin />;
+  if (!canAccessAdmin(user)) return <Navigate to="/profile?access=denied" replace />;
+  return children;
+}
+
+function RequireTpmpkAdmin({ user, children }) {
+  if (!user) return <RedirectToLogin />;
+  if (!canAccessTpmpkAdmin(user)) return <Navigate to="/profile?access=denied" replace />;
+  return children;
+}
+
+function RequireDomuAdmin({ user, children }) {
+  if (!user) return <RedirectToLogin />;
+  if (!canAccessDomuAdmin(user)) return <Navigate to="/profile?access=denied" replace />;
+  return children;
+}
+
 function AppRoutes() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -523,7 +562,7 @@ function AppRoutes() {
     const handleSessionExpired = () => {
       clearStoredUser();
       setCurrentUser(null);
-      navigate("/auth?tab=login&reason=session-expired", { replace: true });
+      navigate("/login?tab=login&reason=session-expired", { replace: true });
     };
 
     window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, handleSessionExpired);
@@ -587,7 +626,7 @@ function AppRoutes() {
     return (
       <Smart404
         currentUser={currentUser}
-        onGoAuth={(tab) => navigate(`/auth?tab=${tab || "login"}`)}
+        onGoAuth={(tab) => navigate(`/login?tab=${tab || "login"}`)}
         onGoAdmin={goAdmin}
         onGoProfile={() => navigate("/profile")}
       />
@@ -641,7 +680,7 @@ function AppRoutes() {
         article={article}
         onBack={() => navigate(location.state?.from || "/novosti/")}
         currentUser={currentUser}
-        onGoAuth={(tab) => navigate(`/auth?tab=${tab || "login"}`)}
+        onGoAuth={(tab) => navigate(`/login?tab=${tab || "login"}`)}
         onGoAdmin={goAdmin}
         onGoProfile={() => navigate("/profile")}
         onOpenAuthor={openAuthor}
@@ -668,49 +707,12 @@ function AppRoutes() {
         article={article}
         onBack={() => navigate(getMethodikaArticleBackPath(article))}
         currentUser={currentUser}
-        onGoAuth={(tab) => navigate(`/auth?tab=${tab || "login"}`)}
+        onGoAuth={(tab) => navigate(`/login?tab=${tab || "login"}`)}
         onGoAdmin={goAdmin}
         onGoProfile={() => navigate("/profile")}
         onOpenAuthor={openAuthor}
       />
     );
-  }
-
-  function RequireAuth({ children }) {
-    if (!currentUser) {
-      return <Navigate to="/auth?tab=login" replace state={{ from: location.pathname }} />;
-    }
-    return children;
-  }
-
-  function RequireAdmin({ children }) {
-    if (!currentUser) {
-      return <Navigate to="/auth?tab=login" replace state={{ from: location.pathname }} />;
-    }
-    if (!canAccessAdmin(currentUser)) {
-      return <Navigate to="/profile?access=denied" replace />;
-    }
-    return children;
-  }
-
-  function RequireTpmpkAdmin({ children }) {
-    if (!currentUser) {
-      return <Navigate to="/auth?tab=login" replace state={{ from: location.pathname }} />;
-    }
-    if (!canAccessTpmpkAdmin(currentUser)) {
-      return <Navigate to="/profile?access=denied" replace />;
-    }
-    return children;
-  }
-
-  function RequireDomuAdmin({ children }) {
-    if (!currentUser) {
-      return <Navigate to="/auth?tab=login" replace state={{ from: location.pathname }} />;
-    }
-    if (!canAccessDomuAdmin(currentUser)) {
-      return <Navigate to="/profile?access=denied" replace />;
-    }
-    return children;
   }
 
   const handleLogin = useCallback((user) => {
@@ -724,7 +726,7 @@ function AppRoutes() {
     clearStoredUser();
     setCurrentUser(null);
     void loadPublicNews();
-    navigate("/auth?tab=login", { replace: true });
+    navigate("/login?tab=login", { replace: true });
   }, [loadPublicNews, navigate]);
 
   const handleUserUpdated = useCallback((profile) => {
@@ -744,13 +746,13 @@ function AppRoutes() {
 
   const tpmpkPublicProps = {
     currentUser,
-    onGoAuth: (tab) => navigate(`/auth?tab=${tab || "login"}`),
+    onGoAuth: (tab) => navigate(`/login?tab=${tab || "login"}`),
     onGoAdmin: goAdmin,
     onGoProfile: () => navigate("/profile"),
   };
   const publicPageProps = {
     currentUser,
-    onGoAuth: (tab) => navigate(`/auth?tab=${tab || "login"}`),
+    onGoAuth: (tab) => navigate(`/login?tab=${tab || "login"}`),
     onGoAdmin: goAdmin,
     onGoProfile: () => navigate("/profile"),
   };
@@ -763,7 +765,7 @@ function AppRoutes() {
           path="/"
           element={
             <HomePage
-              onGoAuth={(tab) => navigate(`/auth?tab=${tab || "login"}`)}
+              onGoAuth={(tab) => navigate(`/login?tab=${tab || "login"}`)}
               onGoAdmin={goAdmin}
               onGoProfile={() => navigate("/profile")}
               currentUser={currentUser}
@@ -775,18 +777,20 @@ function AppRoutes() {
           }
         />
         <Route
-          path="/auth"
+          path="/login"
           element={
             currentUser
               ? <Navigate to="/profile" replace />
               : <AuthPage onLogin={handleLogin} />
           }
         />
+        <Route path="/auth" element={<LegacyAuthRedirect />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route
           path="/admin/tpmpk/*"
           element={
-            <RequireTpmpkAdmin>
+            <RequireTpmpkAdmin user={currentUser}>
               <TpmpkAdmin currentUser={currentUser} onLogout={handleLogout} />
             </RequireTpmpkAdmin>
           }
@@ -794,7 +798,7 @@ function AppRoutes() {
         <Route
           path="/admin/dom-uchitelya/*"
           element={
-            <RequireDomuAdmin>
+            <RequireDomuAdmin user={currentUser}>
               <DomUchitelyaAdmin
                 currentUser={currentUser}
                 articles={articles}
@@ -810,7 +814,7 @@ function AppRoutes() {
         <Route
           path="/admin/*"
           element={
-            <RequireAdmin>
+            <RequireAdmin user={currentUser}>
               <AdminPage
                 currentUser={currentUser}
                 articles={articles}
@@ -915,7 +919,7 @@ function AppRoutes() {
           element={
             <TpmpkZapisPage
               currentUser={currentUser}
-              onGoAuth={(tab) => navigate(`/auth?tab=${tab || "login"}`)}
+              onGoAuth={(tab) => navigate(`/login?tab=${tab || "login"}`)}
               onGoAdmin={goAdmin}
               onGoProfile={() => navigate("/profile")}
             />
@@ -926,7 +930,7 @@ function AppRoutes() {
           element={
             <SvedeniyaPage
               currentUser={currentUser}
-              onGoAuth={(tab) => navigate(`/auth?tab=${tab || "login"}`)}
+              onGoAuth={(tab) => navigate(`/login?tab=${tab || "login"}`)}
               onGoAdmin={goAdmin}
               onGoProfile={() => navigate("/profile")}
             />
@@ -946,7 +950,7 @@ function AppRoutes() {
         <Route
           path="/profile"
           element={
-            <RequireAuth>
+            <RequireAuth user={currentUser}>
               <ProfilePage
                 user={currentUser}
                 onBack={() => navigate("/")}
@@ -963,7 +967,7 @@ function AppRoutes() {
           element={
             <Smart404
               currentUser={currentUser}
-              onGoAuth={(tab) => navigate(`/auth?tab=${tab || "login"}`)}
+              onGoAuth={(tab) => navigate(`/login?tab=${tab || "login"}`)}
               onGoAdmin={goAdmin}
               onGoProfile={() => navigate("/profile")}
             />

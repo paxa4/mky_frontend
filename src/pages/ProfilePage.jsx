@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { canAccessAdmin, canAccessDomuAdmin, canAccessTpmpkAdmin, getRoleLabel } from "../auth.js";
-import { apiUpdateProfile } from "../api.js";
+import { apiChangePassword, apiUpdateProfile } from "../api.js";
+import { PASSWORD_MIN_LENGTH, passwordRuleError } from "../utils/passwordRules.js";
 
 const MOCK_USER = {
   id: 1,
@@ -183,6 +184,37 @@ export default function ProfilePage({ user = MOCK_USER, onBack, onAdmin, onTpmpk
   }, [daysLeft]);
 
   const totalHours = (user.certificates || []).reduce((sum, certificate) => sum + (certificate.hours || 0), 0);
+
+  // ── Смена пароля ──
+  const [pwForm, setPwForm] = useState({ current: "", next: "", repeat: "" });
+  const [pwState, setPwState] = useState({ status: "idle", message: "" }); // idle | saving | success | error
+  const pwRuleError = pwForm.next ? passwordRuleError(pwForm.next) : "";
+  const pwSameError = pwForm.next && pwForm.next === pwForm.current ? "Новый пароль не должен совпадать с текущим" : "";
+  const pwMismatch = pwForm.repeat && pwForm.next !== pwForm.repeat ? "Пароли не совпадают" : "";
+  const canChangePassword = pwForm.current && pwForm.next && pwForm.repeat
+    && !pwRuleError && !pwSameError && !pwMismatch && pwState.status !== "saving";
+
+  const updatePwField = (key) => (event) => {
+    const { value } = event.target;
+    setPwForm((current) => ({ ...current, [key]: value }));
+    if (pwState.status !== "saving") setPwState({ status: "idle", message: "" });
+  };
+
+  const handleChangePassword = async (event) => {
+    event.preventDefault();
+    if (!canChangePassword) return;
+    setPwState({ status: "saving", message: "" });
+    try {
+      const tokens = await apiChangePassword(pwForm.current, pwForm.next);
+      // Новые токены кладём и в пользователя в памяти приложения: иначе при следующем
+      // сохранении профиля туда записались бы старые, уже недействительные токены
+      onUserUpdated?.({ access_token: tokens.access_token, refresh_token: tokens.refresh_token });
+      setPwForm({ current: "", next: "", repeat: "" });
+      setPwState({ status: "success", message: "Пароль изменён. На других устройствах нужно будет войти заново." });
+    } catch (error) {
+      setPwState({ status: "error", message: error?.message || "Не удалось сменить пароль" });
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -469,6 +501,13 @@ export default function ProfilePage({ user = MOCK_USER, onBack, onAdmin, onTpmpk
           color: var(--profile-primary); background: var(--profile-soft);
         }
         .empty-state p { margin: 0; font-size: 14px; font-weight: 700; }
+        .pw-hint { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--profile-muted); }
+        .pw-hint--error { color: #b91c1c; }
+        .pw-success {
+          margin-top: 16px; padding: 14px 16px; border: 1px solid #bbf7d0; border-radius: 8px;
+          background: #f0fdf4; color: #166534; font-size: 14px; font-weight: 800;
+        }
+        .profile-btn:disabled { opacity: .5; cursor: default; }
         .security-note {
           margin: 12px 0 0; color: var(--profile-muted); font-size: 12px; line-height: 1.6;
         }
@@ -837,19 +876,37 @@ export default function ProfilePage({ user = MOCK_USER, onBack, onAdmin, onTpmpk
 
             {activeTab === "settings" && (
               <Card title="Безопасность" icon="settings">
-                <div className="form-grid">
-                  {["Текущий пароль", "Новый пароль", "Повторите новый пароль"].map((label, index) => (
-                    <div className={`form-field ${index === 2 ? "form-field--wide" : ""}`} key={label}>
-                      <label>{label}</label>
-                      <input type="password" className="pinput" placeholder="••••••••" />
+                <form onSubmit={handleChangePassword}>
+                  <div className="form-grid">
+                    <div className="form-field">
+                      <label htmlFor="pw-current">Текущий пароль</label>
+                      <input id="pw-current" type="password" className="pinput" autoComplete="current-password"
+                        value={pwForm.current} onChange={updatePwField("current")} />
                     </div>
-                  ))}
-                </div>
-                <div className="form-actions">
-                  <button className="profile-btn profile-btn--primary">Сохранить пароль</button>
-                </div>
+                    <div className="form-field">
+                      <label htmlFor="pw-next">Новый пароль</label>
+                      <input id="pw-next" type="password" className="pinput" autoComplete="new-password"
+                        placeholder={`Минимум ${PASSWORD_MIN_LENGTH} символов`}
+                        value={pwForm.next} onChange={updatePwField("next")} />
+                      {(pwRuleError || pwSameError) && <div className="pw-hint pw-hint--error">{pwRuleError || pwSameError}</div>}
+                    </div>
+                    <div className="form-field form-field--wide">
+                      <label htmlFor="pw-repeat">Повторите новый пароль</label>
+                      <input id="pw-repeat" type="password" className="pinput" autoComplete="new-password"
+                        value={pwForm.repeat} onChange={updatePwField("repeat")} />
+                      {pwMismatch && <div className="pw-hint pw-hint--error">{pwMismatch}</div>}
+                    </div>
+                  </div>
+                  {pwState.status === "error" && <div className="profile-access-alert" role="alert">{pwState.message}</div>}
+                  {pwState.status === "success" && <div className="pw-success" role="status">{pwState.message}</div>}
+                  <div className="form-actions">
+                    <button type="submit" className="profile-btn profile-btn--primary" disabled={!canChangePassword}>
+                      {pwState.status === "saving" ? "Сохранение..." : "Сохранить пароль"}
+                    </button>
+                  </div>
+                </form>
                 <p className="security-note">
-                  Поле <code>password_hash</code> в таблице <code>users</code> обновляется через хеширование bcrypt на сервере.
+                  После смены пароля вход на других устройствах и в других браузерах будет завершён.
                 </p>
               </Card>
             )}

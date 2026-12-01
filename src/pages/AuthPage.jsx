@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { apiLoginWithProfile, apiRegister, apiResendVerification } from "../api.js";
+import { apiForgotPassword, apiLoginWithProfile, apiRegister, apiResendVerification } from "../api.js";
 import { DEFAULT_RESEND_COOLDOWN_SECONDS, formatCooldown, useResendCooldown } from "../utils/useResendCooldown.js";
+import { PASSWORD_MIN_LENGTH } from "../utils/passwordRules.js";
 import { authenticate, canAccessAdmin, canAccessDomuAdmin, canAccessTpmpkAdmin, mergeTestUserProfile } from "../auth.js";
 
 export default function AuthPage({ onLogin }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const initialTab = searchParams.get("tab") === "register" ? "register" : "login";
+  // tab: login | register | forgot (форма «Забыли пароль?»)
+  const requestedTab = searchParams.get("tab");
+  const initialTab = ["register", "forgot"].includes(requestedTab) ? requestedTab : "login";
 
   const [tab, setTab] = useState(initialTab);
   const [loginForm, setLoginForm] = useState({ email: "", password: "" });
@@ -23,14 +26,23 @@ export default function AuthPage({ onLogin }) {
   const [needsVerification, setNeedsVerification] = useState(false); // вход отклонён: почта не подтверждена
   const [resendState, setResendState] = useState({ status: "idle", message: "" });
   const [cooldown, setCooldown] = useResendCooldown();
+  // Восстановление пароля — свой таймер, он не зависит от письма подтверждения
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotState, setForgotState] = useState({ status: "idle", message: "" });
+  const [forgotCooldown, setForgotCooldown] = useResendCooldown();
 
   const resendVerification = async (email) => {
     if (cooldown > 0) return;
     setResendState({ status: "sending", message: "" });
     try {
       const data = await apiResendVerification(email);
-      setResendState({ status: "sent", message: data?.message || "Письмо отправлено повторно." });
-      setCooldown(data?.retry_after_seconds || DEFAULT_RESEND_COOLDOWN_SECONDS);
+      // throttled — сервер письмо не отправил, потому что прошло меньше минуты;
+      // retry_after_seconds — сколько секунд осталось, по нему и запускаем таймер
+      setResendState({
+        status: data?.throttled ? "wait" : "sent",
+        message: data?.message || "Письмо отправлено повторно.",
+      });
+      setCooldown(data?.retry_after_seconds ?? DEFAULT_RESEND_COOLDOWN_SECONDS);
     } catch (err) {
       setResendState({ status: "error", message: err?.message || "Не удалось отправить письмо." });
     }
@@ -39,6 +51,28 @@ export default function AuthPage({ onLogin }) {
   const resetVerificationState = () => {
     setNeedsVerification(false);
     setResendState({ status: "idle", message: "" });
+  };
+
+  const openForgot = () => {
+    setForgotEmail(loginForm.email); // email из формы входа подставляем сразу
+    setForgotState({ status: "idle", message: "" });
+    setError("");
+    resetVerificationState();
+    setTab("forgot");
+  };
+
+  const handleForgot = async (event) => {
+    event.preventDefault();
+    if (!forgotEmail.trim() || forgotCooldown > 0) return;
+    setForgotState({ status: "sending", message: "" });
+    try {
+      const data = await apiForgotPassword(forgotEmail);
+      // throttled — письмо не отправлено, прошло меньше минуты с прошлого запроса
+      setForgotState({ status: data?.throttled ? "wait" : "sent", message: data?.message || "Письмо отправлено." });
+      setForgotCooldown(data?.retry_after_seconds ?? DEFAULT_RESEND_COOLDOWN_SECONDS);
+    } catch (err) {
+      setForgotState({ status: "error", message: err?.message || "Не удалось отправить письмо." });
+    }
   };
 
   const getPasswordStrength = (pass) => {
@@ -75,6 +109,9 @@ export default function AuthPage({ onLogin }) {
         // Пароль верный, но почта не подтверждена — показываем кнопку повторной отправки
         setNeedsVerification(true);
         setError(err.message);
+        // сервер сообщает, через сколько секунд можно запросить письмо (0 — сразу)
+        const retryAfter = Number(err.detail?.retry_after_seconds);
+        if (Number.isFinite(retryAfter)) setCooldown(retryAfter);
         return;
       }
       backendError = err?.message || "Backend авторизации недоступен.";
@@ -95,7 +132,7 @@ export default function AuthPage({ onLogin }) {
 
   const handleRegister = async (event) => {
     event.preventDefault();
-    if (!regForm.name || !regForm.email || regForm.password.length < 8) return;
+    if (!regForm.name || !regForm.email || regForm.password.length < PASSWORD_MIN_LENGTH) return;
     setError("");
     setSubmitting("register");
     try {
@@ -248,6 +285,8 @@ export default function AuthPage({ onLogin }) {
         .resend-row { margin-top: 14px; display: grid; gap: 8px; justify-items: center; font-size: 13px; color: #64748B; }
         .resend-note { color: #166534; font-weight: 700; }
         .resend-note.error { color: #B91C1C; }
+        .resend-note.wait { color: #475569; }
+        .forgot-row { margin-top: 8px; text-align: right; }
         @keyframes fadeSlideIn {
           from { opacity: 0; transform: translateY(8px); }
           to { opacity: 1; transform: translateY(0); }
@@ -282,8 +321,14 @@ export default function AuthPage({ onLogin }) {
                   <path d="M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM4 20c0-3.866 3.582-7 8-7s8 3.134 8 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
               </div>
-              <h1>{tab === "login" ? "Добро пожаловать" : "Создать аккаунт"}</h1>
-              <p>{tab === "login" ? "Войдите в личный кабинет МКУ ИМЦРО" : "Создайте аккаунт через серверную форму регистрации"}</p>
+              <h1>{tab === "login" ? "Добро пожаловать" : tab === "forgot" ? "Восстановление пароля" : "Создать аккаунт"}</h1>
+              <p>
+                {tab === "login"
+                  ? "Войдите в личный кабинет МКУ ИМЦРО"
+                  : tab === "forgot"
+                    ? "Пришлём ссылку для смены пароля на вашу почту"
+                    : "Создайте аккаунт через серверную форму регистрации"}
+              </p>
             </div>
 
             <div className="auth-card">
@@ -325,6 +370,9 @@ export default function AuthPage({ onLogin }) {
                           </svg>
                         </button>
                       </div>
+                      <div className="forgot-row">
+                        <button type="button" className="link-btn" onClick={openForgot}>Забыли пароль?</button>
+                      </div>
                     </div>
                     <button className="auth-btn" disabled={submitting === "login" || !loginForm.email || !loginForm.password}>
                       {submitting === "login" ? "Входим..." : "Войти в систему"}
@@ -345,10 +393,44 @@ export default function AuthPage({ onLogin }) {
                               : "отправьте письмо ещё раз"}
                         </button>
                         {resendState.message && (
-                          <span className={`resend-note${resendState.status === "error" ? " error" : ""}`}>{resendState.message}</span>
+                          <span className={`resend-note${resendState.status === "error" || resendState.status === "wait" ? ` ${resendState.status}` : ""}`}>{resendState.message}</span>
                         )}
                       </div>
                     )}
+                  </form>
+                )}
+
+                {tab === "forgot" && (
+                  <form className="auth-form" onSubmit={handleForgot}>
+                    <div className="auth-field">
+                      <label>Электронная почта</label>
+                      <input
+                        className="auth-input"
+                        type="email"
+                        placeholder="name@example.ru"
+                        value={forgotEmail}
+                        onChange={(event) => setForgotEmail(event.target.value)}
+                        required
+                      />
+                    </div>
+                    <button className="auth-btn" disabled={forgotState.status === "sending" || !forgotEmail.trim() || forgotCooldown > 0}>
+                      {forgotState.status === "sending"
+                        ? "Отправляем..."
+                        : forgotCooldown > 0
+                          ? `Повторно через ${formatCooldown(forgotCooldown)}`
+                          : "Отправить ссылку"}
+                    </button>
+                    {forgotState.message && (
+                      <div className="resend-row">
+                        <span className={`resend-note${forgotState.status === "error" || forgotState.status === "wait" ? ` ${forgotState.status}` : ""}`}>
+                          {forgotState.message}
+                        </span>
+                        {forgotState.status === "sent" && <span>Не пришло письмо? Проверьте папку «Спам».</span>}
+                      </div>
+                    )}
+                    <div className="resend-row">
+                      <button type="button" className="link-btn" onClick={() => setTab("login")}>Вернуться ко входу</button>
+                    </div>
                   </form>
                 )}
 
@@ -378,7 +460,7 @@ export default function AuthPage({ onLogin }) {
                                   : "отправьте письмо ещё раз"}
                             </button>
                             {resendState.message && (
-                              <span className={`resend-note${resendState.status === "error" ? " error" : ""}`}>{resendState.message}</span>
+                              <span className={`resend-note${resendState.status === "error" || resendState.status === "wait" ? ` ${resendState.status}` : ""}`}>{resendState.message}</span>
                             )}
                           </div>
                         </div>
@@ -403,7 +485,7 @@ export default function AuthPage({ onLogin }) {
                         <div className="auth-field">
                           <label>Пароль</label>
                           <div className="password-box">
-                            <input className="auth-input" type={showPass ? "text" : "password"} placeholder="Минимум 8 символов" value={regForm.password} onChange={(event) => setRegForm((form) => ({ ...form, password: event.target.value }))} minLength={8} required />
+                            <input className="auth-input" type={showPass ? "text" : "password"} placeholder={`Минимум ${PASSWORD_MIN_LENGTH} символов`} value={regForm.password} onChange={(event) => setRegForm((form) => ({ ...form, password: event.target.value }))} minLength={PASSWORD_MIN_LENGTH} required />
                             <button type="button" className="show-btn" onClick={() => setShowPass((value) => !value)} aria-label="Показать пароль">
                               <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
                                 <path d="M1.5 8C2.3 5 5 3 8 3s5.7 2 6.5 5c-.8 3-3.5 5-6.5 5S2.3 11 1.5 8Z" stroke="currentColor" strokeWidth="1.5" />
@@ -426,7 +508,7 @@ export default function AuthPage({ onLogin }) {
                             </div>
                           )}
                         </div>
-                        <button className="auth-btn" disabled={submitting === "register" || !regForm.name || !regForm.email || regForm.password.length < 8}>
+                        <button className="auth-btn" disabled={submitting === "register" || !regForm.name || !regForm.email || regForm.password.length < PASSWORD_MIN_LENGTH}>
                           {submitting === "register" ? "Регистрируем..." : "Зарегистрироваться"}
                         </button>
                       </form>

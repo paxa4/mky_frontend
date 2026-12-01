@@ -34,8 +34,9 @@ export default function VerifyEmailPage() {
     setResend({ status: "sending", message: "" });
     try {
       const data = await apiResendVerification(email);
-      setResend({ status: "sent", message: data?.message || "Письмо отправлено повторно." });
-      setCooldown(data?.retry_after_seconds || DEFAULT_RESEND_COOLDOWN_SECONDS);
+      // throttled — письмо не отправлено, прошло меньше минуты с прошлого запроса
+      setResend({ status: data?.throttled ? "wait" : "sent", message: data?.message || "Письмо отправлено повторно." });
+      setCooldown(data?.retry_after_seconds ?? DEFAULT_RESEND_COOLDOWN_SECONDS);
     } catch (err) {
       setResend({ status: "error", message: err?.message || "Не удалось отправить письмо." });
     }
@@ -67,6 +68,7 @@ export default function VerifyEmailPage() {
         }
         .verify-note { margin-top: 12px; font-size: 14px; font-weight: 700; color: #166534; }
         .verify-note.error { color: #B91C1C; }
+        .verify-note.wait { color: #475569; }
         .verify-spinner {
           width: 36px; height: 36px; margin: 0 auto 18px; border-radius: 50%;
           border: 4px solid #E2E8F0; border-top-color: #1F5073; animation: verify-spin .8s linear infinite;
@@ -86,7 +88,7 @@ export default function VerifyEmailPage() {
           <>
             <h1>Почта подтверждена</h1>
             <p>{state.message}</p>
-            <button className="verify-btn" onClick={() => navigate("/auth?tab=login")}>Войти</button>
+            <button className="verify-btn" onClick={() => navigate("/login?tab=login")}>Войти</button>
           </>
         )}
 
@@ -113,7 +115,7 @@ export default function VerifyEmailPage() {
               </button>
             </form>
             {resend.message && (
-              <div className={`verify-note${resend.status === "error" ? " error" : ""}`}>{resend.message}</div>
+              <div className={`verify-note${resend.status === "error" || resend.status === "wait" ? ` ${resend.status}` : ""}`}>{resend.message}</div>
             )}
           </>
         )}
