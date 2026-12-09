@@ -33,8 +33,8 @@ assert.ok(
   "ArticleRoute has a public not-found state for missing articles",
 );
 assert.ok(
-  appSource.includes('onBack={() => navigate("/novosti/")}'),
-  "ArticlePage back action returns to the news page",
+  appSource.includes('onBack={() => navigate(location.state?.from || "/novosti/")}'),
+  "ArticlePage back action returns to the previous page, otherwise to the news page",
 );
 
 for (const forbiddenColor of ["#EF4444", "#F59E0B", "#10B981"]) {

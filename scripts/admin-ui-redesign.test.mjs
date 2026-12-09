@@ -24,8 +24,9 @@ for (const publicPiece of ["Header", "Footer"]) {
   );
 }
 
-assert.ok(adminPage.includes('key: "chat"') && adminPage.includes("<ChatSettings />"), "AdminPage exposes assistant chat settings");
-assert.ok(adminPage.includes('key: "quality"') && adminPage.includes("<AnswerQualityStats />"), "AdminPage exposes assistant answer quality stats");
+// Ассистент — отдельный модуль /admin/assistant с подразделами и проверкой прав.
+assert.ok(adminPage.includes('path: "/admin/assistant/chat"') && adminPage.includes("<ChatSettings />"), "AdminPage exposes assistant chat settings");
+assert.ok(adminPage.includes('path: "/admin/assistant/quality"') && adminPage.includes("<AnswerQualityStats />"), "AdminPage exposes assistant answer quality stats");
 
 for (const label of [
   "Дашборд",
@@ -34,7 +35,9 @@ for (const label of [
   "Конструктор шаблонов",
   "Пользователи и роли",
   "Журнал действий",
-  "Настройки портала",
+  "Каталог практик",
+  "Контактная информация",
+  "Виртуальный ассистент",
 ]) {
   assert.ok(adminPage.includes(label), `Admin sidebar is missing "${label}"`);
 }
