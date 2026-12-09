@@ -7,8 +7,12 @@ const authPage = source("src/pages/AuthPage.jsx");
 const authLogic = source("src/auth.js");
 
 assert.ok(
-  authLogic.includes("export const TEST_CREDENTIALS"),
-  "Dev/test credentials stay in auth logic for existing fallback tests",
+  !authLogic.includes("export const TEST_CREDENTIALS"),
+  "Test credentials must live in src/dev/testCredentials.js, not in auth logic shipped to production",
+);
+assert.ok(
+  authLogic.includes("if (!IS_DEV_BUILD) return null;"),
+  "Local fallback login works only in dev builds",
 );
 assert.ok(
   authPage.includes("authenticate("),
