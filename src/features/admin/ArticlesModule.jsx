@@ -1447,9 +1447,7 @@ function ArticleForm({
     objectUrlsRef.current.push(url);
     return url;
   }, []);
-  const allowedSubjects = role === "methodist" && Array.isArray(currentUser?.allowed_methodika_subjects) && currentUser.allowed_methodika_subjects.length
-    ? METHODIKA_SUBJECTS.filter((subject) => currentUser.allowed_methodika_subjects.includes(subject))
-    : METHODIKA_SUBJECTS;
+  const allowedSubjects = METHODIKA_SUBJECTS;
 
   useEffect(() => {
     try {
@@ -1604,11 +1602,6 @@ function ArticleForm({
     if (!allowedScopes.includes(form.publishing_scope)) list.push("Выберите допустимую область публикации.");
     if (form.publishing_scope === "dom_uchitelya_only" && !form.dom_uchitelya_section) list.push("Для Дома учителя нужен раздел.");
     if (isDomuMode && !form.dom_uchitelya_section) list.push("Для админки Дома учителя раздел обязателен.");
-    const hasMethodikaSelection = selectedSectionKeys.some((key) => key.startsWith("methodika"));
-    if (role === "methodist" && hasMethodikaSelection && !form.methodika_subject) {
-      list.push("Методисту доступно размещение только внутри назначенного предмета.");
-    }
-    if (form.methodika_subject && !allowedSubjects.includes(form.methodika_subject)) list.push("Этот предмет недоступен текущему методисту.");
 
     if (form.is_pinned) {
       const current = { ...form };
@@ -1961,7 +1954,6 @@ function ArticleForm({
         open={sectionSelectorOpen}
         selectedKeys={selectedSectionKeys}
         onClose={() => setSectionSelectorOpen(false)}
-        methodikaOnly={role === "methodist"}
         onApply={(keys, options) => {
           setSaveState("Есть несохранённые изменения");
           setForm((current) => applyArticleSectionSelection(current, keys, options));

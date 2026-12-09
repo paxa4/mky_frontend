@@ -153,8 +153,11 @@ test("matches multi-placement methodika and legacy contest sections on their pub
   assert.equal(articleMatchesPublicSection(article, { path: "/bezopasnost/" }), true);
 });
 
-test("hides non-publishable profile branches from methodists", () => {
-  const flat = flattenArticleSections(buildArticleSectionTree({ methodikaOnly: true }));
-  assert.ok(flat.some((section) => section.key.startsWith("methodika_subject:")));
-  assert.ok(!flat.some((section) => section.key.startsWith("page:/metodicheskoe-prostranstvo/")));
+test("supports publishing across subjects and general profile sections together", () => {
+  const keys = ["home", "methodika_subject:Астрономия", "methodika_subject:Математика", "page:/metodicheskoe-prostranstvo/metodicheskie-materialy/", "page:/bezopasnost/", "domu:master-klassy"];
+  const flat = flattenArticleSections(buildArticleSectionTree());
+  for (const key of keys) assert.ok(flat.some((section) => section.key === key), key);
+  const next = applyArticleSectionSelection({ publishing_scope: "imcro_only" }, keys);
+  assert.deepEqual(next.sections.map((section) => section.key), keys);
+  assert.equal(next.publishing_scope, "both");
 });
