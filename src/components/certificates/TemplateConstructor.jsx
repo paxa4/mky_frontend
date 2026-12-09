@@ -2500,7 +2500,7 @@ export default function TemplateConstructor({ templates, onTemplatesSaved }) {
           <input
             ref={bgInputRef}
             type="file"
-            accept="image/png,image/jpeg"
+            accept="image/png,image/jpeg,image/webp"
             style={{ display: "none" }}
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -2789,17 +2789,17 @@ export default function TemplateConstructor({ templates, onTemplatesSaved }) {
               <svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h8"/></svg>
               Вставить переменную
             </button>
-            <input type="file" accept="image/*" ref={stampInputRef} style={{ display: "none" }} onChange={handleStampFile} />
+            <input type="file" accept="image/png,image/jpeg,image/webp" ref={stampInputRef} style={{ display: "none" }} onChange={handleStampFile} />
             <button type="button" className="tpl-element-btn" onClick={() => stampInputRef.current?.click()}>
               <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12h6M12 9v6"/></svg>
               Загрузить печать
             </button>
-            <input type="file" accept="image/*" ref={signatureInputRef} style={{ display: "none" }} onChange={handleSignatureFile} />
+            <input type="file" accept="image/png,image/jpeg,image/webp" ref={signatureInputRef} style={{ display: "none" }} onChange={handleSignatureFile} />
             <button type="button" className="tpl-element-btn" onClick={() => signatureInputRef.current?.click()}>
               <svg viewBox="0 0 24 24"><path d="M3 18c4-2 6-8 9-8s4 4 9 2"/></svg>
               Загрузить подпись
             </button>
-            <input type="file" accept="image/*" ref={imageInputRef} style={{ display: "none" }} onChange={handleGenericImageFile} />
+            <input type="file" accept="image/png,image/jpeg,image/webp" ref={imageInputRef} style={{ display: "none" }} onChange={handleGenericImageFile} />
             <button type="button" className="tpl-element-btn" onClick={() => imageInputRef.current?.click()}>
               <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 17 4-5 4 4 3-3 5 5"/><circle cx="9" cy="10" r="1.4"/></svg>
               Добавить изображение
@@ -2823,7 +2823,7 @@ export default function TemplateConstructor({ templates, onTemplatesSaved }) {
             </button>
             {signerPresetOpen && (
               <div className="tpl-props" style={{ gridColumn: "1 / -1", display: "grid", gap: 10, border: "1px solid var(--tpl-border-soft)", borderRadius: 8, padding: 10, background: "#f8fbfc" }}>
-                <input type="file" accept="image/*" ref={signerFacInputRef} style={{ display: "none" }} onChange={handleSignerPresetFacsimile} />
+                <input type="file" accept="image/png,image/jpeg,image/webp" ref={signerFacInputRef} style={{ display: "none" }} onChange={handleSignerPresetFacsimile} />
                 <label>
                   Должность
                   <input
@@ -2921,7 +2921,7 @@ export default function TemplateConstructor({ templates, onTemplatesSaved }) {
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/png,image/jpeg,image/webp"
                       id={`fac-${s.id}`}
                       style={{ display: "none" }}
                       onChange={(e) => handleFacsimile(s.id, e)}
@@ -3091,7 +3091,7 @@ export default function TemplateConstructor({ templates, onTemplatesSaved }) {
                 Прозрачность
                 <input type="range" min={0.2} max={1} step={0.05} value={selectedImage.opacity ?? 1} onChange={(e) => updateImage(selectedImage.id, { opacity: Number(e.target.value) })} />
               </label>
-              <input type="file" accept="image/*" ref={imageReplaceInputRef} style={{ display: "none" }} onChange={handleReplaceImageFile} />
+              <input type="file" accept="image/png,image/jpeg,image/webp" ref={imageReplaceInputRef} style={{ display: "none" }} onChange={handleReplaceImageFile} />
               <div className="tpl-action-section">
                 <div className="tpl-action-title">Порядок и видимость</div>
                 <div className="tpl-action-grid">
@@ -3188,7 +3188,7 @@ export default function TemplateConstructor({ templates, onTemplatesSaved }) {
               </label>
               <input
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp"
                 id={`fac-props-${selectedSigner.id}`}
                 style={{ display: "none" }}
                 onChange={(event) => handleFacsimile(selectedSigner.id, event)}
