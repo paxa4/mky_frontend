@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { API_BASE } from "../../constants/index.js";
 import { getStoredAccessToken } from "../../utils/authHeaders.js";
 import { isObjectUrl, revokeObjectUrl, revokeObjectUrls, stripObjectUrls } from "../../utils/objectUrls.js";
+import { sanitizeArticleHtml } from "../../utils/sanitizeHtml.js";
 import { buildPendingAttachments } from "./articleAttachments.js";
 import {
   articleToEditorHtml,
@@ -561,7 +562,13 @@ function ArticleBodyEditor({ value, onChange, uploadImage, createObjectUrl, save
               event.preventDefault();
               const html = event.clipboardData.getData("text/html");
               const text = event.clipboardData.getData("text/plain");
-              insertHtml(html || text.replace(/\n/g, "<br>"));
+              // Вставленный HTML (из Word, с других сайтов) чистим: без скриптов, обработчиков и style.
+              if (html) {
+                insertHtml(sanitizeArticleHtml(html));
+                return;
+              }
+              const escapedText = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+              insertHtml(escapedText.replace(/\n/g, "<br>"));
             }}
             suppressContentEditableWarning
           />
@@ -952,11 +959,11 @@ function BlockPreview({ block }) {
     const Tag = `h${Math.min(Math.max(Number(block.data.level || 2), 1), 3)}`;
     return <Tag className="preview-heading" style={{ textAlign: block.data.align || "left" }}>{block.data.text || "Заголовок"}</Tag>;
   }
-  if (block.type === "paragraph") return <div className="preview-paragraph" style={{ textAlign: block.data.align || "left" }} dangerouslySetInnerHTML={{ __html: block.data.html || "" }} />;
+  if (block.type === "paragraph") return <div className="preview-paragraph" style={{ textAlign: block.data.align || "left" }} dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(block.data.html) }} />;
   if (block.type === "quote") {
     return (
       <blockquote className="preview-quote">
-        <div dangerouslySetInnerHTML={{ __html: block.data.html || "" }} />
+        <div dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(block.data.html) }} />
         {block.data.author && <cite>{block.data.author}</cite>}
       </blockquote>
     );
@@ -1248,7 +1255,7 @@ function ArticlePreview({ article, expanded = false }) {
         <h1>{title}</h1>
         <p>{lead}</p>
         <div className="block-preview-stack">
-          {bodyHtml ? <div className="article-md article-preview-body" dangerouslySetInnerHTML={{ __html: bodyHtml }} /> : <div className="article-preview-empty">Напишите текст статьи, чтобы увидеть предпросмотр.</div>}
+          {bodyHtml ? <div className="article-md article-preview-body" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(bodyHtml) }} /> : <div className="article-preview-empty">Напишите текст статьи, чтобы увидеть предпросмотр.</div>}
         </div>
         {Boolean(article.attachments?.length) && (
           <div className="article-attachments-preview">
@@ -1319,7 +1326,7 @@ function ArticlePreviewV2({ article, expanded = false }) {
           <h1>{title}</h1>
           <p>{lead}</p>
           <div className="block-preview-stack">
-            {bodyHtml ? <div className="article-md article-preview-body" dangerouslySetInnerHTML={{ __html: bodyHtml }} /> : <div className="article-preview-empty">Напишите текст статьи, чтобы увидеть предпросмотр.</div>}
+            {bodyHtml ? <div className="article-md article-preview-body" dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(bodyHtml) }} /> : <div className="article-preview-empty">Напишите текст статьи, чтобы увидеть предпросмотр.</div>}
           </div>
           {Boolean(article.attachments?.length) && (
             <div className="article-attachments-preview">

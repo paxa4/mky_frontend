@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { genId } from "./adminStore.js";
 import { revokeObjectUrl } from "../../utils/objectUrls.js";
+import { sanitizeArticleHtml } from "../../utils/sanitizeHtml.js";
 
 // ─── Визуальный предпросмотр блоков (читатель) ───────────────────────────────
 
@@ -23,13 +24,13 @@ export function BlockPreview({ block }) {
       );
     case "paragraph":
       return block.data.html
-        ? <div style={{ fontSize: 15, color: "#334155", lineHeight: 1.75, marginBottom: 18, textAlign: block.data.align || "left" }} dangerouslySetInnerHTML={{ __html: block.data.html }} />
+        ? <div style={{ fontSize: 15, color: "#334155", lineHeight: 1.75, marginBottom: 18, textAlign: block.data.align || "left" }} dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(block.data.html) }} />
         : <p style={{ fontSize: 15, color: "#334155", lineHeight: 1.75, marginBottom: 18, textAlign: block.data.align || "left" }}>{block.data.text}</p>;
     case "quote":
       return (
         <blockquote style={{ borderLeft: "4px solid #19789c", paddingLeft: 20, margin: "24px 0", background: "#edf6f8", borderRadius: "0 12px 12px 0", padding: "16px 20px" }}>
           {block.data.html
-            ? <div style={{ fontSize: 16, fontStyle: "italic", color: "#004f75", lineHeight: 1.6, margin: 0 }} dangerouslySetInnerHTML={{ __html: block.data.html }} />
+            ? <div style={{ fontSize: 16, fontStyle: "italic", color: "#004f75", lineHeight: 1.6, margin: 0 }} dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(block.data.html) }} />
             : <p style={{ fontSize: 16, fontStyle: "italic", color: "#004f75", lineHeight: 1.6, margin: 0 }}>«{block.data.text || ""}»</p>
           }
           {block.data.author && <cite style={{ fontSize: 13, color: "#64748B", marginTop: 8, display: "block" }}>— {block.data.author}</cite>}

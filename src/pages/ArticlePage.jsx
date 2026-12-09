@@ -3,6 +3,7 @@ import Footer from "../components/Footer.jsx";
 import Breadcrumbs from "../components/Breadcrumbs.jsx";
 import Badge from "../components/Badge.jsx";
 import { articleToEditorHtml } from "../features/admin/articleEditorContent.js";
+import { sanitizeArticleHtml } from "../utils/sanitizeHtml.js";
 
 function getDate(article) {
   const raw = article?.dateSortValue || article?.date || "";
@@ -13,7 +14,7 @@ function getDate(article) {
 
 function StaticContent({ article }) {
   const html = articleToEditorHtml(article);
-  if (html) return <div dangerouslySetInnerHTML={{ __html: html }} />;
+  if (html) return <div dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(html) }} />;
   return <p style={{ fontSize: 16, color: "#334155", lineHeight: 1.8 }}>{article.excerpt || article.content || ""}</p>;
 }
 
@@ -167,7 +168,7 @@ export default function ArticlePage({
             {article.lead && <p style={{ margin: "0 0 18px", fontSize: 18, color: "#475569", lineHeight: 1.65, fontWeight: 650 }}>{article.lead}</p>}
 
             <div className="article-md" style={{ fontSize: 15 }}>
-              {bodyHtml ? <div dangerouslySetInnerHTML={{ __html: bodyHtml }} /> : <StaticContent article={article} />}
+              {bodyHtml ? <div dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(bodyHtml) }} /> : <StaticContent article={article} />}
             </div>
 
             {Boolean(article.attachments?.length) && (
