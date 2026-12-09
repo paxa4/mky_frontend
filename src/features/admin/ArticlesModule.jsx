@@ -1625,7 +1625,7 @@ function ArticleForm({
       }
     }
     return list;
-  }, [allowedScopes, allowedSubjects, article?.id, articles, form, hasText, isDomuMode, role, selectedSectionKeys]);
+  }, [allowedScopes, article?.id, articles, form, hasText, isDomuMode, selectedSectionKeys]);
 
   const handleSave = async (nextStatus) => {
     setAttemptedSave(true);
