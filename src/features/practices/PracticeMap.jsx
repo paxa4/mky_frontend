@@ -159,6 +159,8 @@ export function PracticeLocationPicker({ latitude, longitude, onChange, query = 
       if (mapRef.current === map) mapRef.current = null;
       placemarkRef.current = null;
     };
+    // Карта создаётся один раз с начальной точкой; смену координат обрабатывает эффект ниже.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -261,6 +263,7 @@ export function PracticeLocationsMap({ items = [], compact = false }) {
     let active = true;
     let map;
     let clusterer;
+    const markers = markerRefs.current;
 
     loadYandexMaps()
       .then((ymaps) => new Promise((resolve) => ymaps.ready(() => resolve(ymaps))))
@@ -273,7 +276,7 @@ export function PracticeLocationsMap({ items = [], compact = false }) {
         });
         mapRef.current = map;
         clusterer = new ymaps.Clusterer({ groupByCoordinates: false });
-        const markers = locatedItems.map((practice) => {
+        const placemarks = locatedItems.map((practice) => {
           const coordinates = [Number(practice.latitude), Number(practice.longitude)];
           const placemark = new ymaps.Placemark(coordinates, {
             practiceId: String(practice.id),
@@ -287,10 +290,10 @@ export function PracticeLocationsMap({ items = [], compact = false }) {
             setSelectedId(practice.id);
             map.setCenter(coordinates, 14, { checkZoomRange: true });
           });
-          markerRefs.current.set(String(practice.id), placemark);
+          markers.set(String(practice.id), placemark);
           return placemark;
         });
-        clusterer.add(markers);
+        clusterer.add(placemarks);
         map.geoObjects.add(clusterer);
 
         const points = locatedItems.map((practice) => [Number(practice.latitude), Number(practice.longitude)]);
@@ -313,8 +316,11 @@ export function PracticeLocationsMap({ items = [], compact = false }) {
       clusterer?.removeAll?.();
       map?.destroy?.();
       if (mapRef.current === map) mapRef.current = null;
-      markerRefs.current.clear();
+      markers.clear();
     };
+    // Карта пересоздаётся только при смене списка практик; выбор практики и центр
+    // обновляет следующий эффект, без пересоздания карты.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locatedItems]);
 
   useEffect(() => {

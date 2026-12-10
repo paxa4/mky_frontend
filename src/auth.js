@@ -1,3 +1,5 @@
+import { findDevTestRole } from "./dev/testCredentials.js";
+
 export const AUTH_STORAGE_KEY = "mky_current_user";
 export const AUTH_TOKEN_STORAGE_KEYS = ["access_token", "mky_access_token"];
 export const AUTH_REFRESH_TOKEN_STORAGE_KEYS = ["refresh_token", "mky_refresh_token"];
@@ -118,7 +120,6 @@ export const TEST_USERS = {
     middleName: "Петрович",
     username: "smirnov_ap",
     email: "user@mky.test",
-    password: "user123",
     phone: "+7 (3952) 20-10-11",
     position: "Пользователь платформы",
     organization: "Образовательное сообщество МКУ ИМЦРО",
@@ -142,7 +143,6 @@ export const TEST_USERS = {
     middleName: "Владимировна",
     username: "abramova_iv",
     email: "methodist@mky.test",
-    password: "methodist123",
     phone: "+7 (3952) 20-19-85",
     position: "Методист",
     organization: "МКУ развития образования города Иркутска",
@@ -171,7 +171,6 @@ export const TEST_USERS = {
     middleName: "Андреевна",
     username: "admin_mky",
     email: "admin@mky.test",
-    password: "admin123",
     phone: "+7 (3952) 20-00-01",
     position: "Администратор платформы",
     organization: "МКУ ИМЦРО",
@@ -193,7 +192,6 @@ export const TEST_USERS = {
     middleName: "Сергеевна",
     username: "tpmpk_operator",
     email: "operator@mky.test",
-    password: "operator123",
     phone: "+7 (3952) 48-12-56",
     position: "Психолог ТПМПК",
     organization: "ТПМПК г. Иркутска",
@@ -213,7 +211,6 @@ export const TEST_USERS = {
     middleName: "Павловна",
     username: "domu_editor",
     email: "domu@mky.test",
-    password: "domu123",
     phone: "+7 (3952) 48-12-56",
     position: "Редактор Дома учителя",
     organization: "Дом учителя",
@@ -227,14 +224,6 @@ export const TEST_USERS = {
     achievements: [],
   },
 };
-
-export const TEST_CREDENTIALS = [
-  { role: "user", label: "Пользователь", email: "user@mky.test", password: "user123" },
-  { role: "methodist", label: "Методист", email: "methodist@mky.test", password: "methodist123" },
-  { role: "operator", label: "Психолог", email: "operator@mky.test", password: "operator123" },
-  { role: "admin", label: "Администратор", email: "admin@mky.test", password: "admin123" },
-  { role: "domu_editor", label: "Редактор Дома учителя", email: "domu@mky.test", password: "domu123" },
-];
 
 function withoutPassword(user) {
   if (!user) return null;
@@ -261,11 +250,15 @@ export function isAccessTokenExpired(token) {
   return Date.now() >= Number(payload.exp) * 1000;
 }
 
+// true только при `npm run dev`. В рабочей сборке Vite подставляет false,
+// и код ниже вместе с файлом паролей выбрасывается из бандла.
+const IS_DEV_BUILD = import.meta.env?.DEV === true;
+
+// Запасной вход без сервера — только для локальной разработки.
 export function authenticate(email, password) {
-  const normalizedEmail = String(email || "").trim().toLowerCase();
-  const user = Object.values(TEST_USERS).find((item) => item.email.toLowerCase() === normalizedEmail);
-  if (!user || user.password !== password) return null;
-  return withoutPassword(user);
+  if (!IS_DEV_BUILD) return null;
+  const role = findDevTestRole(email, password);
+  return role ? withoutPassword(TEST_USERS[role]) : null;
 }
 
 export function mergeTestUserProfile(user) {

@@ -97,10 +97,19 @@ const expectedSections = [
   },
   {
     path: "/konkursy/",
-    title: "Конкурсы",
+    title: "Олимпиады и конкурсы",
     cards: [
-      "Для детей",
+      "Календарь",
+      "Итоги",
+      "Для обучающихся",
+      "Для обучающихся: конференции",
+      "Для обучающихся: русский и математика 4 класс",
+      "Для обучающихся: ВсОШ",
       "Для педагогов",
+      "Для педагогов: профмастерство",
+      "Для педагогов: методические разработки",
+      "Для педагогов: конференции",
+      "Для организаций",
     ],
   },
   {
@@ -142,8 +151,17 @@ const expectedSections = [
     title: "Дом учителя",
     cards: [
       "О структурном подразделении",
-      "Мероприятия",
       "Контактная информация",
+      "Мероприятия",
+      "Мастер-классы",
+      "Клуб молодых педагогов",
+      "Наставничество",
+      "Клуб педагогов",
+      "Педагогическая гостиная",
+      "Конкурсы",
+      "Итоги и результаты",
+      "Фотогалерея",
+      "Программа мероприятий",
     ],
   },
   {
@@ -176,7 +194,7 @@ const expectedSections = [
 assert.equal(Object.keys(HUB_HOME_CONFIGS).length, expectedSections.length, "all requested root hub configs are exported");
 assert.deepEqual(HUB_HOME_PAGE_ROUTES.map((item) => item.path), expectedSections.map((item) => item.path), "hub home routes keep the requested order");
 assert.equal(NOKO_HUB_HOME_CONFIG, HUB_HOME_CONFIGS["/noko/"], "NOKO keeps the same config object");
-assert.deepEqual(DOMU_SECTIONS.map((section) => section.title), expectedSections.find((section) => section.path === "/dom-uchitelya/").cards, "Дом учителя exposes only the requested three subsections");
+assert.deepEqual(DOMU_SECTIONS.map((section) => section.title), expectedSections.find((section) => section.path === "/dom-uchitelya/").cards, "Дом учителя exposes all its subsections");
 
 for (const expected of expectedSections) {
   const config = HUB_HOME_CONFIGS[expected.path];
@@ -185,12 +203,12 @@ for (const expected of expectedSections) {
   assert.ok(config.description && !config.description.toLowerCase().includes("lorem"), `${expected.title} has an official description`);
   assert.deepEqual(config.cards.map((card) => card.title), expected.cards, `${expected.title} cards follow the requested order`);
   assert.ok(config.cards.every((card) => card.href?.startsWith("/") && card.href.endsWith("/")), `${expected.title} card links are normalized routes`);
+  // Временные «последние материалы» убраны со всех главных страниц разделов:
+  // вместо выдуманных новостей показываются настоящие статьи раздела.
+  assert.equal(config.latestNews, undefined, `${expected.title} does not render temporary latest materials`);
   if (expected.path === "/dom-uchitelya/") {
-    assert.equal(config.latestNews, undefined, "Дом учителя does not render an extra latest-materials block");
     assert.equal(config.contactBlock, undefined, "Дом учителя keeps contact information as a card, not an extra contact panel");
   } else {
-    assert.equal(config.latestNews?.items?.length, 3, `${expected.title} has 3 temporary latest materials`);
-    assert.ok(config.latestNews.items.every((item) => item.title && item.date && item.href), `${expected.title} latest materials are complete`);
     assert.ok(config.contactBlock?.title, `${expected.title} has contact block title`);
     assert.ok(config.contactBlock?.description, `${expected.title} has contact block description`);
     assert.ok(config.contactBlock?.contacts?.length >= 1, `${expected.title} has contact data`);

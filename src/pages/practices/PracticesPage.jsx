@@ -309,6 +309,9 @@ export function PracticeDetailPage(props) {
     } finally {
       setConclusionsLoading(false);
     }
+    // currentUser.id в зависимостях намеренно: после входа или выхода заключения
+    // перезагружаются с новым токеном (authHeaders читает его не из пропсов).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, currentUser?.id]);
 
   useEffect(() => { void loadConclusions(); }, [loadConclusions]);

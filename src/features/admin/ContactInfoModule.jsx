@@ -127,7 +127,7 @@ export default function ContactInfoModule({ canEdit }) {
     setForm(cloneContact(mergeSiteContact(selectedPath, selectedLocation, savedRecord ? [savedRecord] : [])));
     setError("");
     setMessage("");
-  }, [savedRecord, selectedLocation]);
+  }, [savedRecord, selectedLocation, selectedPath]);
 
   function updateContact(index, key, value) {
     setForm((current) => ({

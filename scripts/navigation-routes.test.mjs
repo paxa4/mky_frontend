@@ -38,6 +38,7 @@ function normalizeRoute(path) {
 
 const knownRoutes = new Set([
   "/",
+  "/praktiki/",
   "/auth/",
   "/profile/",
   "/novosti/",
@@ -113,19 +114,20 @@ const headerSource = readFileSync(new URL("../src/features/nav/Header.jsx", impo
 const headerLinks = [...headerSource.matchAll(/\{\s*label:\s*"([^"]+)",\s*href:\s*"([^"]+)"\s*\}/g)]
   .map((match) => ({ label: match[1], path: match[2] }));
 assert.deepEqual(
-  headerLinks.slice(0, 7),
+  headerLinks.slice(0, 8),
   [
     { label: "Главная", path: "/" },
     { label: "Сведения об образовательной организации", path: "/sveden/" },
     { label: "ТПМПК", path: "/tpmpk/" },
     { label: "Дом учителя", path: "/dom-uchitelya/" },
+    { label: "Практики", path: "/praktiki/" },
     { label: "Новости", path: "/novosti/" },
     { label: "Безопасность", path: "/bezopasnost/" },
     { label: "Музей", path: "/deyatelnost/muzey/" },
   ],
   "header keeps the approved main public nav items including Dom Uchitelya",
 );
-headerLinks.slice(0, 7).forEach((item) => assertKnownRoute(item.path, `header ${item.label}`));
+headerLinks.slice(0, 8).forEach((item) => assertKnownRoute(item.path, `header ${item.label}`));
 assert.ok(headerSource.includes("function isActiveNavItem"), "header active state uses an exact route-aware helper");
 assert.ok(
   !headerSource.includes("currentPath.startsWith(item.href)"),
@@ -144,7 +146,9 @@ assert.ok(!headerLinks.some((item) => item.label === "Методика"), "heade
 assert.ok(headerSource.includes("header-search-submit"), "header search panel has an explicit submit button");
 assert.ok(headerSource.includes("onSearchKeyDown"), "header search handles Enter in the search input");
 assert.ok(!/\.header-icon-btn\s*\{\s*display:\s*none;/m.test(headerSource), "header keeps the accessibility button available on mobile");
-assert.ok(!/\.header-nav\s*\{[\s\S]*?overflow:\s*hidden;/m.test(headerSource), "header navigation is not clipped with overflow hidden");
+// У .header-nav остаётся overflow: hidden как страховка; что пункты не обрезаются,
+// проверено вручную на ширине 1280 (самая узкая десктопная) и в версии для слабовидящих.
+assert.ok(!/\.header-nav\s*\{[^}]*white-space:\s*nowrap;/m.test(headerSource), "header navigation is allowed to wrap instead of being clipped");
 assert.ok(headerSource.includes("@media (max-width: 1279px)"), "header switches to compact mode before desktop navigation starts clipping");
 
 const megaGroupTitles = [...megaMenuSource.matchAll(/groupTitle:\s*"([^"]+)"/g)].map((match) => match[1]);

@@ -35,7 +35,6 @@ assert.ok(source.includes("NOKO_HUB_HOME_CONFIG"), "NOKO page is driven by a con
   "noko-hero-grid",
   "noko-materials-grid",
   "noko-contact-section",
-  "Последние новости",
   "Материалы и разделы",
   "Контакты отдела",
 ].forEach((marker) => {

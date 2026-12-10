@@ -9,14 +9,26 @@ import {
   getUserPermissions,
   hasPermission,
   mergeTestUserProfile,
-  TEST_CREDENTIALS,
   TEST_USERS,
 } from "../src/auth.js";
+import { findDevTestRole, TEST_CREDENTIALS } from "../src/dev/testCredentials.js";
 
+// Пароли тестовых ролей лежат в dev-модуле и совпадают с профилями TEST_USERS.
 for (const credentials of TEST_CREDENTIALS) {
-  assert.equal(authenticate(credentials.email, credentials.password)?.role, credentials.role);
+  assert.equal(findDevTestRole(credentials.email, credentials.password), credentials.role);
+  assert.equal(TEST_USERS[credentials.role].email, credentials.email);
 }
-assert.equal(authenticate("admin@mky.test", "wrong"), null);
+assert.equal(findDevTestRole("admin@mky.test", "wrong"), null);
+
+// В профилях, которые попадают в рабочую сборку, паролей нет.
+for (const profile of Object.values(TEST_USERS)) {
+  assert.equal("password" in profile, false, profile.email);
+}
+
+// Вне режима разработки (здесь — Node, как и в рабочей сборке) запасной вход отключён.
+for (const credentials of TEST_CREDENTIALS) {
+  assert.equal(authenticate(credentials.email, credentials.password), null);
+}
 
 const enrichedOperator = mergeTestUserProfile({
   id: 901,

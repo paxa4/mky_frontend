@@ -54,13 +54,15 @@ assert.ok(childSectionIndex > -1, "layout has a child section card grid");
 assert.ok(articleListIndex > -1, "layout renders an article list");
 assert.ok(childSectionIndex < articleListIndex, "child section cards are rendered before article list");
 
+// Выдуманные «заглушки»-статьи убраны: пустой раздел честно говорит, что материалов нет.
 [
   "Опубликованы методические материалы по разделу",
   "Обновлены нормативные документы",
   "Добавлены рекомендации для образовательных организаций",
 ].forEach((fallbackTitle) => {
-  assert.ok(layoutSource.includes(fallbackTitle), `fallback article exists: ${fallbackTitle}`);
+  assert.ok(!layoutSource.includes(fallbackTitle), `no fake fallback article: ${fallbackTitle}`);
 });
+assert.ok(layoutSource.includes("В этом разделе пока нет опубликованных материалов."), "empty section shows an empty state");
 
 assert.ok(!layoutSource.includes("Header"), "layout does not own Header");
 assert.ok(!layoutSource.includes("Footer"), "layout does not own Footer");
