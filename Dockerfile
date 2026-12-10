@@ -1,10 +1,11 @@
 FROM node:22-alpine AS build
 
-# В production-сборке значение намеренно пустое: frontend обращается к API
-# через тот же origin, а Nginx проксирует запросы на backend:8000.
-# При необходимости переопределите через --build-arg VITE_API_URL=https://...
+# Укажите публичный адрес API при сборке, например https://mku.eduirk.ru.
+# Ключ JavaScript API Яндекс.Карт доступен браузеру; секреты backend сюда не передаются.
 ARG VITE_API_URL=
+ARG VITE_YANDEX_MAPS_API_KEY=
 ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_YANDEX_MAPS_API_KEY=$VITE_YANDEX_MAPS_API_KEY
 
 WORKDIR /app
 

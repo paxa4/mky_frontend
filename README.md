@@ -1,38 +1,24 @@
 # Frontend MKY / EduIrk
 
-React/Vite frontend проекта MKY / EduIrk: публичные страницы, административные интерфейсы, редактор статей, генератор грамот и demo-чат.
+React/Vite frontend проекта MKY / EduIrk: публичные страницы, административные интерфейсы, редактор статей, генератор грамот и чат-бот, подключённый к backend.
 
-## Docker
+## Рабочий сервер и Docker
 
-Сначала запустите backend на http://localhost:8000.
+Собственные адрес API, ключ Яндекс.Карт, Docker-сборка и проверка Nginx описаны
+в [DEPLOYMENT.md](DEPLOYMENT.md). Ключи GigaChat и SMTP настраиваются в backend.
 
-Из корня frontend-репозитория:
+## Локальный запуск
 
-```bash
-docker build --build-arg VITE_API_URL=http://localhost:8000 -t mky-frontend .
-docker run --rm -p 5173:80 mky-frontend
-```
-
-После запуска frontend доступен на http://localhost:5173.
-
-## Локальный Запуск
-
-Сначала запустите backend на http://localhost:8000. Затем:
+Запустите backend на http://localhost:8000. Скопируйте [.env.example](.env.example)
+в `.env.local` и задайте адрес API. Затем при остановленном Vite выполните:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Frontend будет доступен на http://localhost:5173.
-
-По умолчанию API-адрес: http://localhost:8000. Для другого адреса задайте:
-
-```bash
-VITE_API_URL=http://localhost:8000 npm run dev
-```
-
-Если при входе появляется `Failed to fetch`, backend не отвечает или запущен не на том адресе. Проверьте http://localhost:8000/docs.
+Frontend доступен на http://localhost:5173. Если изменён package-lock.json,
+после git pull повторите npm ci перед запуском.
 
 ## Тестовые Пользователи
 
@@ -52,4 +38,4 @@ npx eslint src
 node scripts/auth.test.mjs
 ```
 
-Demo-чат остается только frontend UI: ответы статические, сетевые запросы к backend assistant/RAG API не выполняются.
+Чат-бот обращается к backend /assistant/. Для его ответов нужны настройки GigaChat, индекс и доступные модели на backend.

@@ -12,6 +12,7 @@ import AuditLogModule from "../features/admin/AuditLogModule.jsx";
 import UsersRolesModule from "../features/admin/UsersRolesModule.jsx";
 import ContactInfoModule from "../features/admin/ContactInfoModule.jsx";
 import AdminLayout from "../features/admin/AdminLayout.jsx";
+import DashboardModule from "../features/admin/DashboardModule.jsx";
 import { canManageUsers, hasPermission } from "../auth.js";
 import { authHeaders, getStoredAccessToken } from "../utils/authHeaders.js";
 
@@ -225,238 +226,6 @@ function IssueModule({ templates }) {
   );
 }
 
-function DashboardModule() {
-  const navigate = useNavigate();
-  const cards = [
-    ["Материалов в работе", "124", "Статьи, новости и события"],
-    ["Опубликовано статей", "84", "Доступны на портале"],
-    ["Выпущено грамот", "312", "За текущий учебный год"],
-    ["Активных пользователей", "24", "Сотрудники системы"],
-  ];
-  const quickActions = [
-    ["Создать статью", "/admin/articles/new"],
-    ["Выпустить грамоту", "/admin/certificates"],
-    ["Открыть конструктор", "/admin/templates"],
-    ["Управление пользователями", "/admin/users"],
-  ];
-  const activity = [
-    ["Сегодня, 10:24", "Создана статья", "Методические материалы"],
-    ["Сегодня, 09:40", "Выпущены грамоты", "24 документа"],
-    ["Вчера, 16:12", "Обновлён шаблон", "Грамота за участие"],
-  ];
-  const latestArticles = [
-    ["Городской семинар для педагогов", "Черновик"],
-    ["Итоги муниципального конкурса", "Опубликовано"],
-    ["Курсы повышения квалификации", "Запланировано"],
-  ];
-  const latestCertificates = [
-    ["Грамота за участие", "Иванов И.И."],
-    ["Победитель конкурса", "Петрова М.С."],
-    ["Благодарность педагогу", "Сидорова А.Н."],
-  ];
-
-  return (
-    <section className="dashboard-admin">
-      <style>{`
-        .dashboard-admin {
-          display: grid;
-          gap: 18px;
-        }
-        .dashboard-card {
-          border: 1px solid #e5ebef;
-          border-radius: 8px;
-          background: #fff;
-          box-shadow: 0 10px 28px rgba(15, 23, 42, .06);
-        }
-        .dashboard-stats {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 14px;
-        }
-        .dashboard-stat {
-          padding: 18px;
-        }
-        .dashboard-stat span {
-          display: block;
-          color: #667783;
-          font-size: 12px;
-          font-weight: 850;
-          text-transform: uppercase;
-        }
-        .dashboard-stat strong {
-          display: block;
-          color: #004f75;
-          font-size: 32px;
-          line-height: 1.05;
-          margin-top: 8px;
-        }
-        .dashboard-stat small {
-          display: block;
-          color: #667783;
-          font-size: 13px;
-          margin-top: 6px;
-        }
-        .dashboard-grid {
-          display: grid;
-          grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
-          gap: 18px;
-          align-items: start;
-        }
-        .dashboard-section {
-          padding: 20px;
-        }
-        .dashboard-section h2,
-        .dashboard-section h3 {
-          margin: 0;
-          color: #004f75;
-          font-size: 20px;
-          line-height: 1.2;
-        }
-        .dashboard-section p {
-          margin: 7px 0 0;
-          color: #667783;
-          line-height: 1.5;
-          font-weight: 650;
-        }
-        .dashboard-actions {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 10px;
-          margin-top: 16px;
-        }
-        .dashboard-action {
-          min-height: 46px;
-          border: 1px solid #cdd8df;
-          border-radius: 8px;
-          background: #f8fbfc;
-          color: #004f75;
-          font: inherit;
-          font-size: 14px;
-          font-weight: 850;
-          cursor: pointer;
-        }
-        .dashboard-action:hover {
-          border-color: #19789c;
-          background: #edf6f8;
-        }
-        .dashboard-list {
-          display: grid;
-          gap: 10px;
-          margin-top: 16px;
-        }
-        .dashboard-row {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) auto;
-          gap: 12px;
-          align-items: center;
-          padding: 12px;
-          border: 1px solid #edf2f4;
-          border-radius: 8px;
-          background: #fbfcfd;
-        }
-        .dashboard-row strong {
-          display: block;
-          color: #17232b;
-          font-size: 14px;
-          line-height: 1.3;
-        }
-        .dashboard-row span {
-          display: block;
-          color: #667783;
-          font-size: 12px;
-          font-weight: 750;
-          margin-top: 3px;
-        }
-        .dashboard-badge {
-          min-height: 25px;
-          display: inline-flex;
-          align-items: center;
-          border-radius: 999px;
-          padding: 0 10px;
-          background: #eef4f7;
-          color: #004f75;
-          font-size: 11px;
-          font-weight: 900;
-        }
-        @media (max-width: 1180px) {
-          .dashboard-stats,
-          .dashboard-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-        }
-        @media (max-width: 760px) {
-          .dashboard-stats,
-          .dashboard-grid,
-          .dashboard-actions {
-            grid-template-columns: 1fr;
-          }
-        }
-      `}</style>
-      <div className="dashboard-stats">
-        {cards.map(([label, value, hint]) => (
-          <div className="dashboard-card dashboard-stat" key={label}>
-            <span>{label}</span>
-            <strong>{value}</strong>
-            <small>{hint}</small>
-          </div>
-        ))}
-      </div>
-      <div className="dashboard-grid">
-        <section className="dashboard-card dashboard-section">
-          <h2>Быстрые действия</h2>
-          <p>Основные задачи администратора без лишних переходов.</p>
-          <div className="dashboard-actions">
-            {quickActions.map(([label, path]) => (
-              <button key={label} type="button" className="dashboard-action" onClick={() => navigate(path)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </section>
-        <section className="dashboard-card dashboard-section">
-          <h3>Последние действия</h3>
-          <div className="dashboard-list">
-            {activity.map(([time, action, subject]) => (
-              <div className="dashboard-row" key={`${time}-${action}`}>
-                <div>
-                  <strong>{action}</strong>
-                  <span>{subject}</span>
-                </div>
-                <span className="dashboard-badge">{time}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section className="dashboard-card dashboard-section">
-          <h3>Последние статьи</h3>
-          <div className="dashboard-list">
-            {latestArticles.map(([title, status]) => (
-              <div className="dashboard-row" key={title}>
-                <strong>{title}</strong>
-                <span className="dashboard-badge">{status}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section className="dashboard-card dashboard-section">
-          <h3>Последние выпущенные грамоты</h3>
-          <div className="dashboard-list">
-            {latestCertificates.map(([template, person]) => (
-              <div className="dashboard-row" key={`${template}-${person}`}>
-                <div>
-                  <strong>{template}</strong>
-                  <span>{person}</span>
-                </div>
-                <span className="dashboard-badge">Файл</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
-    </section>
-  );
-}
-
 function PlaceholderModule({ title, children }) {
   return (
     <section className="admin-placeholder">
@@ -560,7 +329,7 @@ export default function AdminPage({ currentUser, onArticlesChanged }) {
       </div>
     );
   } else if (activeKey === "dashboard") {
-    content = <DashboardModule />;
+    content = <DashboardModule currentUser={currentUser} />;
   } else if (activeKey === "issue") {
     content = <IssueModule templates={templates} />;
   } else if (activeKey === "editor") {
@@ -588,7 +357,7 @@ export default function AdminPage({ currentUser, onArticlesChanged }) {
   } else if (activeKey === "contacts") {
     content = <ContactInfoModule canEdit={hasPermission(currentUser, "contact_info", "edit")} />;
   } else {
-    content = <DashboardModule />;
+    content = <DashboardModule currentUser={currentUser} />;
   }
 
   return (
